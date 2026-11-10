@@ -1,0 +1,28 @@
+DROP TABLE IF EXISTS post;
+DROP TABLE IF EXISTS like;
+DROP TABLE IF EXISTS comment;
+
+CREATE TABLE post(
+    postId INTEGER PRIMARY KEY AUTOINCREMENT,
+    authorId INTEGER NOT NULL,
+    dateTime TEXT NOT NULL,
+    caption TEXT
+    -- FOREIGN KEY (authorID) REFERENCES user(id)
+);
+
+CREATE TABLE like (
+    userId TEXT UNIQUE NOT NULL,
+    postId INTEGER UNIQUE NOT NULL,
+    PRIMARY KEY (userId, postId),
+    --FOREIGN KEY (userID) REFERENCES user(id),
+    FOREIGN KEY (postId) REFERENCES post(postId)
+);
+
+CREATE TABLE comment (
+    id INTEGER PRIMARY KEY,
+    userId TEXT UNIQUE NOT NULL,
+    postId INTEGER UNIQUE NOT NULL,
+    body TEXT NOT NULL,
+    --FOREIGN KEY (userID) REFERENCES user(id),
+    FOREIGN KEY (postId) REFERENCES post(postId)
+);
