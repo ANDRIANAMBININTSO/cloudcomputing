@@ -1,0 +1,84 @@
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 10s
+
+services:
+  user:
+    build: ./user
+    ports:
+      - "5001:5001"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer}
+      DB_PATH: /data/users.db
+    volumes:
+      - user-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health', timeout=3)"]
+      <<: *healthcheck
+    restart: unless-stopped
+
+  post:
+    build: ./post
+    ports:
+      - "5002:5002"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer}
+      DB_PATH: /data/posts.db
+    volumes:
+      - post-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5002/health', timeout=3)"]
+      <<: *healthcheck
+    restart: unless-stopped
+
+  
+  feed:
+    build: ./feed
+    ports:
+      - "5003:5003"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer}
+      DB_PATH: /data/feed.db
+      USER_URL: http://user:5001
+      POST_URL: http://post:5002
+    volumes:
+      - feed-data:/data
+    depends_on:
+      user:
+        condition: service_healthy
+      post:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5003/health', timeout=3)"]
+      <<: *healthcheck
+    restart: unless-stopped
+
+  ui:
+    build: ./ui
+    ports:
+      - "5000:5000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-ui-a-changer}
+      FLASK_DEBUG: "0"
+      USER_URL: http://user:5001
+      POST_URL: http://post:5002
+      FEED_URL: http://feed:5003
+    depends_on:
+      user:
+        condition: service_healthy
+      post:
+        condition: service_healthy
+      feed:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      <<: *healthcheck
+    restart: unless-stopped
+  
+volumes:
+  user-data:
+  post-data:
+  feed-data:
+       
