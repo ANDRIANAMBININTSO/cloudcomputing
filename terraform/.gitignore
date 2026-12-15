@@ -1,0 +1,8 @@
+# Fichiers de travail de Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Valeurs locales
+*.tfvars
